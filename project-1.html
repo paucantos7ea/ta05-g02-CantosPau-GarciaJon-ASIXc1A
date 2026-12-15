@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- EDIT: Personal data — page description and author -->
+  <meta name="description" content="Case study: automating Active Directory user provisioning on Windows Server 2022 with PowerShell, CSV input, OU structure and group policies.">
+  <meta name="author" content="[YOUR FULL NAME]">
+  <title>Automated Active Directory User Provisioning — [YOUR FULL NAME]</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== SITE HEADER (identical on all pages) ==================== -->
+  <header class="site-header">
+    <!-- EDIT: Personal data — logo / brand name -->
+    <a href="index.html" class="logo">yourname<span class="logo-accent">.sys</span></a>
+
+    <nav aria-label="Main navigation">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle navigation">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+      </button>
+      <ul id="nav-menu" class="nav-menu">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html" aria-current="true">Projects</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="project-detail-layout">
+    <!-- ==================== BINARY SIDEBAR ==================== -->
+    <aside class="binary-sidebar" aria-label="Binary stream and status">
+      <canvas id="binary-canvas" aria-hidden="true"></canvas>
+      <div class="sidebar-status"><span>SYSADMIN // ASIX</span></div>
+    </aside>
+
+    <!-- ==================== PROJECT DETAIL ==================== -->
+    <article class="project-detail">
+      <a href="projects.html" class="btn-back">← Back to All Projects</a>
+
+      <!-- EDIT: Personal data — project title and summary -->
+      <header class="project-detail-header">
+        <p class="project-category">Systems Automation</p>
+        <h1>Automated Active Directory User Provisioning</h1>
+        <p class="project-summary">
+          A PowerShell toolkit that turns a single CSV export from HR into fully configured
+          Active Directory accounts — reducing a manual, error-prone onboarding process to a
+          repeatable script that runs in seconds.
+        </p>
+      </header>
+
+      <figure class="project-hero-media">
+        <img src="img/project-1.png" alt="PowerShell console provisioning Active Directory user accounts from a CSV file" width="1200" height="750">
+        <figcaption>Bulk provisioning run on a Windows Server 2022 domain controller in a virtual lab.</figcaption>
+      </figure>
+
+      <section class="project-overview">
+        <h2>Overview &amp; Objectives</h2>
+        <p>
+          Creating domain users by hand through the Active Directory Users and Computers console is
+          slow and leads to inconsistent naming, missing group memberships and forgotten home folders.
+          The goal of this project was to automate the full user lifecycle in a simulated company
+          domain.
+        </p>
+        <p>
+          Objectives: enforce a standard naming convention, place each user in the correct
+          Organizational Unit by department, assign security groups, create home folders with the
+          right NTFS permissions and disable accounts of employees who leave the company.
+        </p>
+      </section>
+
+      <section class="project-architecture">
+        <h2>Architecture &amp; Implementation</h2>
+        <ol>
+          <li>Deployed a Windows Server 2022 VM, promoted it to domain controller and configured DNS for the lab domain.</li>
+          <li>Designed an OU hierarchy per department and site, with matching global security groups.</li>
+          <li>Wrote a PowerShell module that imports the CSV, validates each row and builds usernames following the convention.</li>
+          <li>Used <code>New-ADUser</code>, <code>Add-ADGroupMember</code> and <code>Set-Acl</code> to create accounts, memberships and home folders.</li>
+          <li>Linked GPOs for password policy, mapped drives and desktop restrictions to each OU.</li>
+          <li>Added logging to a transcript file and a <code>-WhatIf</code> dry-run mode for safe testing.</li>
+        </ol>
+      </section>
+
+      <section class="project-challenges">
+        <h2>Key Challenges &amp; Solutions</h2>
+        <ul>
+          <li>
+            <strong>Duplicate usernames:</strong> users with the same name collided. Solved with a
+            check against existing <code>sAMAccountName</code> values and an incremental suffix.
+          </li>
+          <li>
+            <strong>Special characters:</strong> accents in names broke logins. Solved by normalising
+            strings to ASCII before building usernames and email addresses.
+          </li>
+          <li>
+            <strong>Safe re-runs:</strong> running the script twice created errors. Solved by making
+            every step idempotent: update if the object exists, create it otherwise.
+          </li>
+        </ul>
+      </section>
+
+      <section class="project-results">
+        <h2>Results &amp; Takeaways</h2>
+        <p>
+          The script provisions 100 test users with groups, home folders and GPOs applied in under a
+          minute, with a full audit log of every change. It reinforced good scripting practices —
+          input validation, idempotency and logging — and gave me a solid understanding of how
+          Active Directory, DNS and Group Policy work together.
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== PROJECT SPECS ==================== -->
+    <aside class="project-specs" aria-label="Project technical specifications">
+      <h2>Technical Specs</h2>
+      <!-- EDIT: Personal data — project specifications -->
+      <dl>
+        <dt>Role</dt>
+        <dd>Systems Administrator (solo project)</dd>
+        <dt>Year</dt>
+        <dd>2026</dd>
+        <dt>Stack</dt>
+        <dd>PowerShell, Active Directory, Group Policy, NTFS</dd>
+        <dt>Environment</dt>
+        <dd>Windows Server 2022 + Windows 11 clients on VirtualBox</dd>
+        <dt>Repository</dt>
+        <dd><a href="https://github.com/your-username/ad-user-provisioning" target="_blank" rel="noopener noreferrer">View on GitHub</a></dd>
+      </dl>
+
+      <nav class="project-nav" aria-label="Project navigation">
+        <a href="index.html" class="btn-detail">Back to Home</a>
+        <a href="project-2.html" class="btn-detail">Next Project: LAMP Stack</a>
+      </nav>
+    </aside>
+  </main>
+
+  <!-- ==================== SITE FOOTER (identical on all pages) ==================== -->
+  <footer class="site-footer">
+    <!-- EDIT: Personal data — copyright name -->
+    <p>&copy; 2026 [YOUR FULL NAME]. ASIX — Systems &amp; Network Administration.</p>
+    <!-- EDIT: Personal data — social links -->
+    <ul class="social-links" aria-label="Social links">
+      <li><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/your-profile" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="mailto:your.email@example.com">Email</a></li>
+    </ul>
+  </footer>
+</body>
+</html>

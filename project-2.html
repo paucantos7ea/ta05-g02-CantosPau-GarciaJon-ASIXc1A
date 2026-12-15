@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- EDIT: Personal data — page description and author -->
+  <meta name="description" content="Case study: deploying a self-hosted LAMP stack on Ubuntu Server with hardened SSH access, UFW firewall, Fail2ban and automated MySQL backups.">
+  <meta name="author" content="[YOUR FULL NAME]">
+  <title>Self-Hosted LAMP Stack with Hardened SSH Access — [YOUR FULL NAME]</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== SITE HEADER (identical on all pages) ==================== -->
+  <header class="site-header">
+    <!-- EDIT: Personal data — logo / brand name -->
+    <a href="index.html" class="logo">yourname<span class="logo-accent">.sys</span></a>
+
+    <nav aria-label="Main navigation">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle navigation">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+      </button>
+      <ul id="nav-menu" class="nav-menu">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html" aria-current="true">Projects</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="project-detail-layout">
+    <!-- ==================== BINARY SIDEBAR ==================== -->
+    <aside class="binary-sidebar" aria-label="Binary stream and status">
+      <canvas id="binary-canvas" aria-hidden="true"></canvas>
+      <div class="sidebar-status"><span>SYSADMIN // ASIX</span></div>
+    </aside>
+
+    <!-- ==================== PROJECT DETAIL ==================== -->
+    <article class="project-detail">
+      <a href="projects.html" class="btn-back">← Back to All Projects</a>
+
+      <!-- EDIT: Personal data — project title and summary -->
+      <header class="project-detail-header">
+        <p class="project-category">Network &amp; Web Infrastructure</p>
+        <h1>Self-Hosted LAMP Stack with Hardened SSH Access</h1>
+        <p class="project-summary">
+          End-to-end deployment of a production-style web server: Linux, Apache, MySQL and PHP on
+          Ubuntu Server, reachable only through key-based SSH and protected by a layered firewall
+          and intrusion-prevention setup.
+        </p>
+      </header>
+
+      <figure class="project-hero-media">
+        <img src="img/project-2.png" alt="Network diagram of a self-hosted LAMP server reachable through a hardened SSH gateway" width="1200" height="750">
+        <figcaption>Lab topology: client network, firewall and Ubuntu Server hosting the LAMP stack.</figcaption>
+      </figure>
+
+      <section class="project-overview">
+        <h2>Overview &amp; Objectives</h2>
+        <p>
+          Many small organisations need a reliable web server but cannot afford managed hosting.
+          This project reproduces that scenario in a virtual lab: a single Ubuntu Server must host a
+          dynamic PHP application backed by MySQL while staying secure against common attacks.
+        </p>
+        <p>
+          Objectives: install and configure the LAMP stack, publish a PHP application with virtual
+          hosts, restrict remote administration to SSH keys, minimise the exposed attack surface and
+          guarantee daily recoverable database backups.
+        </p>
+      </section>
+
+      <section class="project-architecture">
+        <h2>Architecture &amp; Implementation</h2>
+        <ol>
+          <li>Installed Ubuntu Server 24.04 LTS with a static IP and a dedicated non-root admin user with sudo.</li>
+          <li>Configured SSH: disabled root login and password authentication, enabled Ed25519 keys and changed the default port.</li>
+          <li>Installed Apache with name-based virtual hosts and enabled HTTPS using a self-signed certificate for the lab.</li>
+          <li>Installed MySQL, ran the secure installation and created a least-privilege user for the application database.</li>
+          <li>Deployed a PHP CRUD application connected to MySQL through PDO with prepared statements.</li>
+          <li>Enabled UFW allowing only HTTP, HTTPS and the custom SSH port, and configured Fail2ban jails for SSH and Apache.</li>
+          <li>Scheduled a nightly <code>mysqldump</code> backup with cron, compression and 7-day retention.</li>
+        </ol>
+      </section>
+
+      <section class="project-challenges">
+        <h2>Key Challenges &amp; Solutions</h2>
+        <ul>
+          <li>
+            <strong>Locked out after SSH hardening:</strong> a config error blocked access. Solved by
+            validating with <code>sshd -t</code> and keeping a second session open before restarting.
+          </li>
+          <li>
+            <strong>PHP cannot reach MySQL:</strong> authentication plugin mismatch. Solved by creating
+            the application user with the correct plugin and granting only the required privileges.
+          </li>
+          <li>
+            <strong>Brute-force noise in logs:</strong> constant SSH attempts. Solved with Fail2ban
+            ban rules and a non-standard port, reducing failed attempts to almost zero.
+          </li>
+        </ul>
+      </section>
+
+      <section class="project-results">
+        <h2>Results &amp; Takeaways</h2>
+        <p>
+          The server hosts the PHP application over HTTPS, exposes only three ports and recovers the
+          full database from backup in under two minutes. The project gave me hands-on experience
+          with Linux service management, network security layers and the importance of documenting
+          every configuration change.
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== PROJECT SPECS ==================== -->
+    <aside class="project-specs" aria-label="Project technical specifications">
+      <h2>Technical Specs</h2>
+      <!-- EDIT: Personal data — project specifications -->
+      <dl>
+        <dt>Role</dt>
+        <dd>Linux &amp; Network Administrator (solo project)</dd>
+        <dt>Year</dt>
+        <dd>2026</dd>
+        <dt>Stack</dt>
+        <dd>Apache, MySQL, PHP, OpenSSH, UFW, Fail2ban</dd>
+        <dt>Environment</dt>
+        <dd>Ubuntu Server 24.04 LTS on VirtualBox (NAT + internal network)</dd>
+        <dt>Repository</dt>
+        <dd><a href="https://github.com/your-username/lamp-ssh-hardening" target="_blank" rel="noopener noreferrer">View on GitHub</a></dd>
+      </dl>
+
+      <nav class="project-nav" aria-label="Project navigation">
+        <a href="index.html" class="btn-detail">Back to Home</a>
+        <a href="project-1.html" class="btn-detail">Previous Project: AD Provisioning</a>
+      </nav>
+    </aside>
+  </main>
+
+  <!-- ==================== SITE FOOTER (identical on all pages) ==================== -->
+  <footer class="site-footer">
+    <!-- EDIT: Personal data — copyright name -->
+    <p>&copy; 2026 [YOUR FULL NAME]. ASIX — Systems &amp; Network Administration.</p>
+    <!-- EDIT: Personal data — social links -->
+    <ul class="social-links" aria-label="Social links">
+      <li><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/your-profile" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="mailto:your.email@example.com">Email</a></li>
+    </ul>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- EDIT: Personal data — page description and author -->
+  <meta name="description" content="Technical portfolio of an ASIX (Systems & Network Administration) student: Windows and Linux administration, networking, scripting and web infrastructure projects.">
+  <meta name="author" content="[YOUR FULL NAME]">
+  <title>[YOUR FULL NAME] — SysAdmin Portfolio</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== SITE HEADER (identical on all pages) ==================== -->
+  <header class="site-header">
+    <!-- EDIT: Personal data — logo / brand name -->
+    <a href="index.html" class="logo">yourname<span class="logo-accent">.sys</span></a>
+
+    <nav aria-label="Main navigation">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle navigation">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+      </button>
+      <ul id="nav-menu" class="nav-menu">
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- ==================== BINARY SIDEBAR ==================== -->
+    <aside class="binary-sidebar" aria-label="Binary stream and status">
+      <canvas id="binary-canvas" aria-hidden="true"></canvas>
+      <div class="sidebar-status"><span>SYSADMIN // ASIX</span></div>
+    </aside>
+
+    <!-- ==================== HERO ==================== -->
+    <section id="hero" class="hero-section">
+      <div class="hero-content">
+        <p class="hero-eyebrow">Systems &amp; Network Administration</p>
+        <!-- EDIT: Personal data — name / main title -->
+        <h1>Hi, I'm [YOUR NAME]. I build and secure the systems behind the screen.</h1>
+        <!-- EDIT: Personal data — short technical bio -->
+        <p class="hero-bio">
+          ASIX student focused on Windows Server and Linux administration, network design and
+          automation. I enjoy turning repetitive admin tasks into reliable scripts, hardening
+          servers and deploying clean, well-documented infrastructure.
+        </p>
+        <div class="hero-actions">
+          <a href="#featured-projects" class="btn-primary">View Featured Projects</a>
+          <a href="projects.html" class="btn-secondary">Browse All Projects</a>
+        </div>
+      </div>
+
+      <!-- Animated Saturn with technology ring -->
+      <div class="saturn-stage">
+        <div class="saturn-planet" aria-hidden="true"></div>
+        <ul class="saturn-ring" aria-label="Core technologies">
+          <li>
+            <button type="button" class="tech-badge" data-tech="PowerShell" data-desc="Object-based shell and scripting language used to automate Windows Server tasks, Active Directory and remote management.">PowerShell</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="Command Line" data-desc="Bash and CMD for everyday Linux and Windows administration: file management, services, permissions and troubleshooting.">Command Line</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="HTML" data-desc="Semantic, accessible markup that structures web content for browsers, search engines and assistive technologies.">HTML</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="CSS" data-desc="Stylesheets for responsive layouts, custom properties, animations and consistent visual design across devices.">CSS</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="JS" data-desc="JavaScript for client-side interactivity, DOM manipulation, form validation and lightweight UI animations.">JS</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="Python" data-desc="General-purpose language used for automation scripts, log parsing, network monitoring and quick admin tooling.">Python</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="SSH" data-desc="Secure Shell protocol for encrypted remote administration, key-based authentication and secure file transfer (SCP/SFTP).">SSH</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="MySQL" data-desc="Relational database management system: schema design, SQL queries, user privileges, backups and restores.">MySQL</button>
+          </li>
+          <li>
+            <button type="button" class="tech-badge" data-tech="PHP" data-desc="Server-side scripting language for dynamic web applications, commonly deployed on LAMP stacks with Apache and MySQL.">PHP</button>
+          </li>
+        </ul>
+        <p id="tech-info" class="tech-info" aria-live="polite">Hover or select a technology on the ring to inspect.</p>
+      </div>
+    </section>
+
+    <!-- ==================== FEATURED PROJECTS ==================== -->
+    <section id="featured-projects" class="featured-projects">
+      <h2>Featured Projects</h2>
+      <div class="projects-grid">
+        <!-- EDIT: Personal data — featured project 1 -->
+        <article class="project-card">
+          <figure>
+            <img src="img/project-1.png" alt="PowerShell console provisioning Active Directory user accounts from a CSV file" width="1200" height="750" loading="lazy">
+            <figcaption>Systems Automation</figcaption>
+          </figure>
+          <h3>Automated Active Directory User Provisioning</h3>
+          <p>
+            PowerShell toolkit that creates, updates and disables Active Directory users and groups
+            from a CSV source, applying OU structure, home folders and password policies automatically.
+          </p>
+          <ul class="tech-tags">
+            <li>PowerShell</li>
+            <li>Windows Server 2022</li>
+            <li>Active Directory</li>
+            <li>GPO</li>
+          </ul>
+          <a href="project-1.html" class="btn-detail">View Project Details</a>
+        </article>
+
+        <!-- EDIT: Personal data — featured project 2 -->
+        <article class="project-card">
+          <figure>
+            <img src="img/project-2.png" alt="Network diagram of a self-hosted LAMP server reachable through a hardened SSH gateway" width="1200" height="750" loading="lazy">
+            <figcaption>Network &amp; Web Infrastructure</figcaption>
+          </figure>
+          <h3>Self-Hosted LAMP Stack with Hardened SSH Access</h3>
+          <p>
+            Deployment of an Ubuntu Server running Apache, MySQL and PHP, secured with key-based SSH,
+            a UFW firewall, Fail2ban and automated database backups.
+          </p>
+          <ul class="tech-tags">
+            <li>Ubuntu Server</li>
+            <li>Apache</li>
+            <li>MySQL</li>
+            <li>PHP</li>
+            <li>SSH</li>
+          </ul>
+          <a href="project-2.html" class="btn-detail">View Project Details</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== CONTACT ==================== -->
+    <section id="contact" class="contact-section">
+      <h2>Contact</h2>
+      <p>
+        Looking for an intern, a teammate for a lab project or just want to talk about infrastructure?
+        Send me a message and I will get back to you soon.
+      </p>
+
+      <form id="contact-form" action="#" method="post" novalidate>
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            autocomplete="name"
+            placeholder="e.g. Alex Smith"
+            required
+            minlength="2"
+            pattern="^[A-Za-zÀ-ÿ\s'\-]{2,50}$"
+            title="Please enter 2 to 50 letters. Spaces, apostrophes and hyphens are allowed."
+            aria-describedby="name-error">
+          <span id="name-error" class="error-message" aria-live="polite"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="email"
+            placeholder="e.g. alex.smith@example.com"
+            required
+            pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
+            title="Please enter a valid email address, e.g. name@domain.com."
+            aria-describedby="email-error">
+          <span id="email-error" class="error-message" aria-live="polite"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="subject">Subject</label>
+          <input
+            type="text"
+            id="subject"
+            name="subject"
+            placeholder="e.g. Internship opportunity"
+            required
+            minlength="3"
+            pattern="^.{3,80}$"
+            title="The subject must be between 3 and 80 characters long."
+            aria-describedby="subject-error">
+          <span id="subject-error" class="error-message" aria-live="polite"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="message">Message</label>
+          <textarea
+            id="message"
+            name="message"
+            rows="5"
+            placeholder="Write your message here (at least 10 characters)..."
+            required
+            minlength="10"
+            aria-describedby="message-error"></textarea>
+          <span id="message-error" class="error-message" aria-live="polite"></span>
+        </div>
+
+        <button type="submit" class="btn-submit">Send Message</button>
+        <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- ==================== SITE FOOTER (identical on all pages) ==================== -->
+  <footer class="site-footer">
+    <!-- EDIT: Personal data — copyright name -->
+    <p>&copy; 2026 [YOUR FULL NAME]. ASIX — Systems &amp; Network Administration.</p>
+    <!-- EDIT: Personal data — social links -->
+    <ul class="social-links" aria-label="Social links">
+      <li><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/your-profile" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="mailto:your.email@example.com">Email</a></li>
+    </ul>
+  </footer>
+</body>
+</html>

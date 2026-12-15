@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- EDIT: Personal data — page description and author -->
+  <meta name="description" content="Full catalog of ASIX projects: Active Directory automation, LAMP deployment, network segmentation, Linux hardening, MySQL databases and Python scripting.">
+  <meta name="author" content="[YOUR FULL NAME]">
+  <title>All Projects — [YOUR FULL NAME] SysAdmin Portfolio</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== SITE HEADER (identical on all pages) ==================== -->
+  <header class="site-header">
+    <!-- EDIT: Personal data — logo / brand name -->
+    <a href="index.html" class="logo">yourname<span class="logo-accent">.sys</span></a>
+
+    <nav aria-label="Main navigation">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle navigation">
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+      </button>
+      <ul id="nav-menu" class="nav-menu">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="projects.html" aria-current="page">Projects</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- ==================== BINARY SIDEBAR ==================== -->
+    <aside class="binary-sidebar" aria-label="Binary stream and status">
+      <canvas id="binary-canvas" aria-hidden="true"></canvas>
+      <div class="sidebar-status"><span>SYSADMIN // ASIX</span></div>
+    </aside>
+
+    <!-- ==================== PROJECTS CATALOG ==================== -->
+    <section class="projects-catalog">
+      <h1>All Projects</h1>
+      <p class="catalog-intro">
+        A collection of labs and personal projects developed during the ASIX programme, covering
+        systems administration, networking, databases and automation. Featured projects include a
+        full technical write-up.
+      </p>
+
+      <div class="projects-grid">
+        <!-- EDIT: Personal data — featured project 1 -->
+        <article class="project-card">
+          <figure>
+            <img src="img/project-1.png" alt="PowerShell console provisioning Active Directory user accounts from a CSV file" width="1200" height="750" loading="lazy">
+            <figcaption>Systems Automation</figcaption>
+          </figure>
+          <h2>Automated Active Directory User Provisioning</h2>
+          <p>
+            PowerShell toolkit that creates, updates and disables Active Directory users and groups
+            from a CSV source, applying OU structure, home folders and password policies automatically.
+          </p>
+          <ul class="tech-tags">
+            <li>PowerShell</li>
+            <li>Windows Server 2022</li>
+            <li>Active Directory</li>
+            <li>GPO</li>
+          </ul>
+          <a href="project-1.html" class="btn-detail">View Project Details</a>
+        </article>
+
+        <!-- EDIT: Personal data — featured project 2 -->
+        <article class="project-card">
+          <figure>
+            <img src="img/project-2.png" alt="Network diagram of a self-hosted LAMP server reachable through a hardened SSH gateway" width="1200" height="750" loading="lazy">
+            <figcaption>Network &amp; Web Infrastructure</figcaption>
+          </figure>
+          <h2>Self-Hosted LAMP Stack with Hardened SSH Access</h2>
+          <p>
+            Deployment of an Ubuntu Server running Apache, MySQL and PHP, secured with key-based SSH,
+            a UFW firewall, Fail2ban and automated database backups.
+          </p>
+          <ul class="tech-tags">
+            <li>Ubuntu Server</li>
+            <li>Apache</li>
+            <li>MySQL</li>
+            <li>PHP</li>
+            <li>SSH</li>
+          </ul>
+          <a href="project-2.html" class="btn-detail">View Project Details</a>
+        </article>
+
+        <!-- EDIT: Personal data — additional project 3 -->
+        <article class="project-card">
+          <p class="project-category">Networking</p>
+          <h2>Corporate Network Segmentation with VLANs</h2>
+          <p>
+            Design of a small-office network in Cisco Packet Tracer with VLANs per department,
+            inter-VLAN routing, DHCP relay and basic ACLs to isolate guest traffic.
+          </p>
+          <ul class="tech-tags">
+            <li>Cisco IOS</li>
+            <li>Packet Tracer</li>
+            <li>VLAN</li>
+            <li>DHCP</li>
+            <li>ACL</li>
+          </ul>
+          <span class="project-status">Lab Project</span>
+        </article>
+
+        <!-- EDIT: Personal data — additional project 4 -->
+        <article class="project-card">
+          <p class="project-category">Linux Administration</p>
+          <h2>Linux Server Hardening &amp; Backup Automation</h2>
+          <p>
+            Bash scripts that apply a security baseline to Debian servers (users, sudo, SSH config,
+            unattended upgrades) and schedule incremental rsync backups with cron and log rotation.
+          </p>
+          <ul class="tech-tags">
+            <li>Debian</li>
+            <li>Bash</li>
+            <li>cron</li>
+            <li>rsync</li>
+          </ul>
+          <!-- EDIT: Personal data — repository URL -->
+          <a href="https://github.com/your-username/linux-hardening" class="btn-repo" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        </article>
+
+        <!-- EDIT: Personal data — additional project 5 -->
+        <article class="project-card">
+          <p class="project-category">Databases</p>
+          <h2>Inventory Management Database in MySQL</h2>
+          <p>
+            Normalised relational schema for a hardware inventory, with stored procedures, views,
+            role-based user privileges and a scheduled mysqldump backup strategy.
+          </p>
+          <ul class="tech-tags">
+            <li>MySQL</li>
+            <li>SQL</li>
+            <li>ER Modelling</li>
+            <li>mysqldump</li>
+          </ul>
+          <!-- EDIT: Personal data — repository URL -->
+          <a href="https://github.com/your-username/mysql-inventory" class="btn-repo" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        </article>
+
+        <!-- EDIT: Personal data — additional project 6 -->
+        <article class="project-card">
+          <p class="project-category">Scripting &amp; Monitoring</p>
+          <h2>Python Network Health Monitor</h2>
+          <p>
+            Python script that performs ping sweeps and port checks across a subnet, logs latency
+            and availability to CSV and sends an alert when a critical host goes down.
+          </p>
+          <ul class="tech-tags">
+            <li>Python</li>
+            <li>socket</li>
+            <li>subprocess</li>
+            <li>CSV</li>
+          </ul>
+          <span class="project-status">Lab Project</span>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SITE FOOTER (identical on all pages) ==================== -->
+  <footer class="site-footer">
+    <!-- EDIT: Personal data — copyright name -->
+    <p>&copy; 2026 [YOUR FULL NAME]. ASIX — Systems &amp; Network Administration.</p>
+    <!-- EDIT: Personal data — social links -->
+    <ul class="social-links" aria-label="Social links">
+      <li><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/your-profile" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="mailto:your.email@example.com">Email</a></li>
+    </ul>
+  </footer>
+</body>
+</html>
