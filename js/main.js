@@ -5,7 +5,9 @@
    Modules (each one checks that its elements exist before running):
      1. initBinaryStream   → infinite 0/1 stream in the left sidebar canvas
      2. initSaturnOrbit    → 3D orbit of the tech badges around Saturn
-     3. initContactForm    → real-time validation + simulated submission
+     3. initContactForm    → live counters, validation, smart grey/yellow
+                             submit button + simulated submission
+     3b. initProjectFilter → technology filter on web/projects.html
      4. initUIEnhancements → mobile menu, header state, card spotlight,
                              image placeholders and scroll reveal
 
@@ -41,6 +43,8 @@ function safeInit(name, fn) {
 
 /* ==========================================================================
    1. BINARY STREAM — <canvas id="binary-canvas">
+   A wide "river" of 0/1 columns: every lane has its own opacity and speed,
+   lanes fade towards the right edge and the flow gently surges over time.
    ========================================================================== */
 function initBinaryStream() {
   const canvas = document.getElementById('binary-canvas');
@@ -52,14 +56,14 @@ function initBinaryStream() {
   const sidebar = canvas.closest('.binary-sidebar') || canvas.parentElement;
 
   const BG = '#05070e';
-  const FADE_PER_FRAME = 0.02;  // trail fade at 60fps (scaled by real dt)
-  const DROPS_PER_COLUMN = 3;   // independent falling heads per column
+  const FADE_PER_FRAME = 0.016; // trail fade at 60fps (scaled by real dt) → long, continuous trails
   const BOOST_HOLD_MS = 650;    // how long the boost lasts after the last trigger
 
   let width = 0;
   let height = 0;
-  let fontSize = 14;
-  let columns = [];
+  let fontSize = 13;
+  let colWidth = 13;
+  let drops = [];
   let lastTime = performance.now();
   let boost = 1;
   let boostTarget = 1;
@@ -67,14 +71,26 @@ function initBinaryStream() {
 
   const randomBit = () => (Math.random() < 0.5 ? '0' : '1');
 
-  function createColumn(x, startAbove = true) {
+  /** A lane is one vertical column of the river with its own personality */
+  function createLane(x) {
+    const edge = Math.min(Math.max(x / width, 0), 1); // 0 = left edge, 1 = right edge
     return {
       x,
+      // Dimmer towards the right edge + small random variation per lane
+      alpha: rand(0.6, 1) * (1 - 0.6 * Math.pow(edge, 1.5)),
+      speedMul: rand(0.7, 1.35),
+      phase: rand(0, Math.PI * 2),
+      cyan: Math.random() < 0.2, // a few lanes get a cyan tint
+    };
+  }
+
+  function createDrop(lane, startAbove = true) {
+    return {
+      lane,
       y: startAbove ? rand(-height, 0) : rand(0, height),
-      speed: rand(45, 120), // px per second
+      speed: rand(42, 112) * lane.speedMul, // px per second
       row: -1,
       char: randomBit(),
-      cyan: Math.random() < 0.18, // a few columns get a cyan tint
     };
   }
 
@@ -90,15 +106,18 @@ function initBinaryStream() {
     // Resizing resets the context state, so configure it again
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    fontSize = width < 40 ? 11 : 14;
-    const colWidth = fontSize * 1.1;
+    const narrow = width < 60; // thin mobile strip
+    fontSize = narrow ? 11 : 13;
+    colWidth = fontSize * (narrow ? 1.15 : 1.02);
     const count = Math.max(1, Math.floor(width / colWidth));
     const offset = (width - count * colWidth) / 2 + colWidth / 2;
+    const dropsPerLane = narrow ? 2 : 4;
 
-    columns = [];
+    drops = [];
     for (let i = 0; i < count; i += 1) {
-      for (let d = 0; d < DROPS_PER_COLUMN; d += 1) {
-        columns.push(createColumn(offset + i * colWidth, d > 0));
+      const lane = createLane(offset + i * colWidth);
+      for (let d = 0; d < dropsPerLane; d += 1) {
+        drops.push(createDrop(lane, d > 0));
       }
     }
 
@@ -115,14 +134,15 @@ function initBinaryStream() {
     lastBoostAt = performance.now();
   }
 
-  function drawChar(col, row, color, glow = 0) {
+  function drawChar(drop, row, color, glow = 0) {
+    const { lane } = drop;
     const y = row * fontSize;
     ctx.fillStyle = BG;
-    ctx.fillRect(col.x - fontSize * 0.55, y, fontSize * 1.1, fontSize);
+    ctx.fillRect(lane.x - colWidth / 2, y, colWidth, fontSize);
     ctx.shadowBlur = glow;
-    ctx.shadowColor = glow ? (col.cyan ? '#38bdf8' : '#22c55e') : 'transparent';
+    ctx.shadowColor = glow ? (lane.cyan ? '#38bdf8' : '#22c55e') : 'transparent';
     ctx.fillStyle = color;
-    ctx.fillText(col.char, col.x, y);
+    ctx.fillText(drop.char, lane.x, y);
     ctx.shadowBlur = 0;
   }
 
@@ -136,36 +156,43 @@ function initBinaryStream() {
 
     const motion = prefersReducedMotion() ? 0.3 : 1;
     const energy = Math.min((boost - 1) / 1.6, 1); // 0 → idle, 1 → full boost
+    const time = now / 1000;
 
     // Translucent wash = fading trails (time-based so it is fps independent)
     const fade = 1 - Math.pow(1 - FADE_PER_FRAME, dt * 60);
     ctx.fillStyle = `rgba(5, 7, 14, ${fade.toFixed(4)})`;
     ctx.fillRect(0, 0, width, height);
 
-    const trailAlpha = (0.55 + energy * 0.35).toFixed(2);
+    const trailBase = 0.55 + energy * 0.35;
     const glow = 4 + energy * 10;
 
-    for (const col of columns) {
-      col.y += col.speed * boost * motion * dt;
-      const row = Math.floor(col.y / fontSize);
+    for (const drop of drops) {
+      const { lane } = drop;
+      // Slow sinusoidal surge per lane → the columns flow like a river, not a grid
+      const surge = 1 + 0.18 * Math.sin(time * 0.7 + lane.phase);
+      drop.y += drop.speed * surge * boost * motion * dt;
+      const row = Math.floor(drop.y / fontSize);
+      const alpha = Math.min(lane.alpha + energy * 0.25, 1);
 
-      if (row !== col.row) {
+      if (row !== drop.row) {
         // Previous head becomes a regular (dimmer) trail character
-        if (col.row >= 0) {
-          drawChar(col, col.row, col.cyan ? `rgba(56, 189, 248, ${trailAlpha})` : `rgba(34, 197, 94, ${trailAlpha})`);
+        if (drop.row >= 0) {
+          const a = (trailBase * alpha).toFixed(3);
+          drawChar(drop, drop.row, lane.cyan ? `rgba(56, 189, 248, ${a})` : `rgba(34, 197, 94, ${a})`);
         }
-        col.row = row;
-        col.char = randomBit();
+        drop.row = row;
+        drop.char = randomBit();
       }
 
       // Bright head, redrawn every frame so it never fades
       if (row >= 0) {
-        drawChar(col, row, col.cyan ? '#e0f2fe' : '#dcfce7', glow);
+        const a = alpha.toFixed(3);
+        drawChar(drop, row, lane.cyan ? `rgba(224, 242, 254, ${a})` : `rgba(220, 252, 231, ${a})`, glow * alpha);
       }
 
-      // Recycle the column once it leaves the canvas
-      if (col.y > height + rand(0, height * 0.6)) {
-        Object.assign(col, createColumn(col.x), { y: rand(-height * 0.5, -fontSize) });
+      // Recycle the drop once it leaves the canvas
+      if (drop.y > height + rand(0, height * 0.6)) {
+        Object.assign(drop, createDrop(lane), { y: rand(-height * 0.5, -fontSize) });
       }
     }
 
@@ -301,6 +328,41 @@ function initSaturnOrbit() {
     info.classList.add('has-tech');
   }
 
+  /** Reserves exactly the height of the LONGEST description at the current
+      width (measured on a hidden clone), so the console fits its text without
+      an arbitrary min-height and hovering never pushes the page down. */
+  let reservedFor = -1;
+  function reserveInfoHeight() {
+    if (!info) return;
+    const width = info.offsetWidth;
+    if (!width || width === reservedFor) return;
+    reservedFor = width;
+
+    const probe = info.cloneNode(false);
+    probe.removeAttribute('id');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.classList.add('has-tech');
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: '0', top: '0', width: `${width}px`, minHeight: '0' });
+    stage.appendChild(probe);
+
+    let max = 0;
+    items.forEach(({ badge }) => {
+      const name = document.createElement('span');
+      name.className = 'tech-info-name';
+      name.textContent = badge.dataset.tech || '';
+      const desc = document.createElement('span');
+      desc.className = 'tech-info-desc';
+      desc.textContent = badge.dataset.desc || '';
+      probe.replaceChildren(name, desc);
+      max = Math.max(max, probe.offsetHeight);
+    });
+    probe.textContent = defaultInfo;
+    max = Math.max(max, probe.offsetHeight);
+    probe.remove();
+
+    info.style.minHeight = `${Math.ceil(max)}px`;
+  }
+
   function setActive(item) {
     if (active) {
       active.badge.classList.remove('is-active');
@@ -387,12 +449,19 @@ function initSaturnOrbit() {
   // ----- Lifecycle: only animate while the stage is on screen -----
   measure();
   render();
+  reserveInfoHeight();
+  document.fonts?.ready.then(() => {
+    reservedFor = -1;
+    reserveInfoHeight();
+  });
 
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => {
       measure();
       render();
     }).observe(ring);
+    // Only width changes matter (the reserve itself changes the height)
+    if (info) new ResizeObserver(() => reserveInfoHeight()).observe(info);
   } else {
     window.addEventListener('resize', () => {
       measure();
@@ -425,6 +494,9 @@ function initSaturnOrbit() {
 
 /* ==========================================================================
    3. CONTACT FORM — #contact-form
+   - Live counters: 50 chars (name / email / subject) and 200 words (message)
+   - Smart submit button: disabled + grey (.is-incomplete) listing what is
+     missing or wrong; enabled + yellow (.is-ready) only when every field is valid
    ========================================================================== */
 function initContactForm() {
   const form = document.getElementById('contact-form');
@@ -432,8 +504,19 @@ function initContactForm() {
 
   const fields = Array.from(form.querySelectorAll('input, textarea'));
   const submitButton = form.querySelector('.btn-submit');
+  const submitLabel = submitButton?.querySelector('.btn-submit-label') || submitButton;
   const status = document.getElementById('form-status');
-  const MESSAGE_MAX = 1000;
+
+  // Limits per field: `chars` uses the string length, `words` counts real words
+  const LIMITS = {
+    name: { max: 50, unit: 'chars' },
+    email: { max: 50, unit: 'chars' },
+    subject: { max: 50, unit: 'chars' },
+    message: { max: 200, unit: 'words' },
+  };
+
+  // Short names used in the submit button ("Missing: Name, Email…")
+  const LABELS = { name: 'Name', email: 'Email', subject: 'Subject', message: 'Message' };
 
   // Field-specific error messages (English only)
   const MESSAGES = {
@@ -451,12 +534,11 @@ function initContactForm() {
     subject: {
       valueMissing: 'Please add a subject for your message.',
       tooShort: 'The subject must be at least 3 characters long.',
-      patternMismatch: 'The subject must be between 3 and 80 characters long.',
+      patternMismatch: 'The subject must be between 3 and 50 characters long.',
     },
     message: {
       valueMissing: 'Please write a message.',
       tooShort: (length, min) => `Your message is too short: ${length}/${min} characters minimum.`,
-      tooLong: `Your message is too long (maximum ${MESSAGE_MAX} characters).`,
     },
   };
 
@@ -466,6 +548,19 @@ function initContactForm() {
     const entry = (MESSAGES[field.name] || {})[key];
     if (typeof entry === 'function') return entry(...args);
     return entry || field.title || FALLBACK;
+  };
+
+  /** Real words: sequences of non-space characters separated by whitespace */
+  const countWords = (value) => {
+    const wordCount = value.trim() === '' ? 0 : value.trim().split(/\s+/).length;
+    return wordCount;
+  };
+
+  /** Current usage of a field in its own unit (characters or words) */
+  const usageOf = (field) => {
+    const limit = LIMITS[field.name];
+    if (!limit) return 0;
+    return limit.unit === 'words' ? countWords(field.value) : field.value.length;
   };
 
   /** Compiles the HTML pattern attribute once per field (with a safe fallback) */
@@ -484,6 +579,12 @@ function initContactForm() {
     return patternCache.get(field);
   }
 
+  /** Returns true when the field is over its limit (only possible for words) */
+  const isOverLimit = (field) => {
+    const limit = LIMITS[field.name];
+    return Boolean(limit) && usageOf(field) > limit.max;
+  };
+
   /** Returns an error message for the field, or '' when it is valid.
       Combines HTML5 constraint validation with extra JS checks. */
   function getError(field) {
@@ -491,6 +592,13 @@ function initContactForm() {
     const { validity } = field;
 
     if (field.required && !value) return getMessage(field, 'valueMissing');
+
+    const limit = LIMITS[field.name];
+    if (limit && isOverLimit(field)) {
+      return limit.unit === 'words'
+        ? `Maximum ${limit.max} words allowed.`
+        : `Maximum ${limit.max} characters allowed.`;
+    }
 
     const min = field.minLength > 0 ? field.minLength : 0;
     if (min && value.length < min) return getMessage(field, 'tooShort', value.length, min);
@@ -504,17 +612,14 @@ function initContactForm() {
 
     if (field.type === 'email' && value.includes('..')) return getMessage(field, 'doubleDot');
 
-    if (field.name === 'message' && value.length > MESSAGE_MAX) return getMessage(field, 'tooLong');
-
     if (!validity.valid) return field.validationMessage || FALLBACK;
 
     return '';
   }
 
-  function errorElementFor(field) {
-    const id = field.getAttribute('aria-describedby');
-    return (id && document.getElementById(id)) || field.closest('.form-group')?.querySelector('.error-message');
-  }
+  const groupOf = (field) => field.closest('.form-group');
+  const errorElementFor = (field) => groupOf(field)?.querySelector('.error-message');
+  const counterFor = (field) => groupOf(field)?.querySelector('.field-counter');
 
   /** Applies .is-valid / .is-invalid and writes the error message */
   function setState(field, error, showError = true) {
@@ -545,8 +650,21 @@ function initContactForm() {
     field.classList.remove('is-valid', 'is-invalid');
     field.removeAttribute('aria-invalid');
     delete field.dataset.dirty;
+    delete field.dataset.touched;
     const errorEl = errorElementFor(field);
     if (errorEl) errorEl.textContent = '';
+  }
+
+  /** "12 / 50 chars" or "37 / 200 words", coloured near and over the limit */
+  function updateCounter(field) {
+    const counter = counterFor(field);
+    const limit = LIMITS[field.name];
+    if (!counter || !limit) return;
+    const used = usageOf(field);
+    counter.textContent = `${used} / ${limit.max} ${limit.unit}`;
+    counter.classList.toggle('is-near', used >= limit.max * 0.8 && used < limit.max);
+    counter.classList.toggle('is-limit', used === limit.max);
+    counter.classList.toggle('is-over', used > limit.max);
   }
 
   function setStatus(message, type) {
@@ -556,70 +674,238 @@ function initContactForm() {
     if (type) status.classList.add(`is-${type}`);
   }
 
-  // ----- Real-time validation -----
-  fields.forEach((field) => {
-    field.addEventListener('input', () => {
-      field.dataset.dirty = 'true';
-      // Errors appear live once the field has been left once (or is already invalid);
-      // before that we only give positive feedback so typing is not interrupted.
-      const showError = field.dataset.touched === 'true' || field.classList.contains('is-invalid');
-      validateField(field, showError);
-      if (status && status.classList.contains('is-error')) setStatus('', null);
+  /** Which fields are still empty and which ones contain an error */
+  function evaluate() {
+    const missing = [];
+    const check = [];
+    fields.forEach((field) => {
+      const label = LABELS[field.name] || field.name;
+      if (!field.value.trim()) missing.push(label);
+      else if (getError(field)) check.push(label);
     });
+    return { missing, check, ready: !missing.length && !check.length };
+  }
+
+  let sending = false;
+
+  /** Disabled + grey + "Missing: … | Check: …" until everything is valid,
+      then enabled + yellow "Send Message" */
+  function updateSubmit() {
+    if (!submitButton || sending) return;
+    const { missing, check, ready } = evaluate();
+
+    submitButton.disabled = !ready;
+    submitButton.classList.toggle('is-ready', ready);
+    submitButton.classList.toggle('is-incomplete', !ready);
+    submitButton.setAttribute('aria-disabled', String(!ready));
+
+    const parts = [];
+    if (check.length) parts.push(`Check: ${check.join(', ')}`);
+    if (missing.length) parts.push(`Missing: ${missing.join(', ')}`);
+    submitLabel.textContent = ready ? 'Send Message' : parts.join(' | ');
+  }
+
+  // ----- Real-time validation, counters and button state -----
+  fields.forEach((field) => {
+    const onInput = () => {
+      field.dataset.dirty = 'true';
+      updateCounter(field);
+      // Errors appear live once the field has been left once (or is already invalid,
+      // or goes over its limit); before that only positive feedback is given.
+      const showError =
+        field.dataset.touched === 'true' || field.classList.contains('is-invalid') || isOverLimit(field);
+      validateField(field, showError);
+      if (status && status.textContent) setStatus('', null);
+      updateSubmit();
+    };
+
+    field.addEventListener('input', onInput);
+    field.addEventListener('change', onInput); // autofill in some browsers
 
     field.addEventListener('blur', () => {
       if (field.dataset.dirty !== 'true') return; // tabbing through empty fields is not an error yet
       field.dataset.touched = 'true';
       validateField(field, true);
+      updateSubmit();
     });
   });
 
   // ----- Submission -----
-  const originalLabel = submitButton ? submitButton.textContent : '';
-
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (sending) return;
 
-    const invalid = fields.filter((field) => {
-      field.dataset.touched = 'true';
-      return !validateField(field, true);
-    });
+    const { ready } = evaluate();
 
-    if (invalid.length) {
-      const summary =
-        invalid.length === 1
-          ? '1 field needs your attention. Please review it before sending.'
-          : `${invalid.length} fields need your attention. Please review them before sending.`;
-      setStatus(summary, 'error');
-      invalid[0].focus();
+    if (!ready) {
+      // Safety net (e.g. Enter key or a script calling requestSubmit()): never
+      // send an invalid form; reveal the pending errors and focus the first one.
+      const invalid = fields.filter((field) => {
+        field.dataset.touched = 'true';
+        return !validateField(field, true);
+      });
+      updateSubmit(); // keeps the button disabled + grey
+      invalid[0]?.focus();
       return;
     }
 
-    // Simulated sending state
-    const firstName = (form.elements.name?.value.trim().split(/\s+/)[0]) || 'there';
+    // Simulated sending state (yellow → loading)
+    const firstName = form.elements.name?.value.trim().split(/\s+/)[0] || 'there';
+    sending = true;
     form.setAttribute('aria-busy', 'true');
     setStatus('', null);
     if (submitButton) {
-      submitButton.disabled = true;
+      submitButton.disabled = true; // no double submit while "sending"
       submitButton.classList.add('is-loading');
-      submitButton.textContent = 'Sending…';
+      submitButton.setAttribute('aria-disabled', 'true');
+      submitLabel.textContent = 'Sending…';
     }
 
     window.setTimeout(() => {
       form.reset();
-      fields.forEach(clearState);
+      fields.forEach((field) => {
+        clearState(field);
+        updateCounter(field); // back to "0 / 50 chars" and "0 / 200 words"
+      });
       form.removeAttribute('aria-busy');
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.classList.remove('is-loading');
-        submitButton.textContent = originalLabel;
-      }
+      sending = false;
+      submitButton?.classList.remove('is-loading');
+      updateSubmit(); // back to the initial disabled + grey state
       setStatus(
         `Thanks, ${firstName}! Your message has been sent successfully. I will get back to you within 48 hours.`,
         'success'
       );
-    }, 1400);
+    }, 1200);
   });
+
+  // Initial state (also covers values restored by the browser on back/forward)
+  const sync = () => {
+    fields.forEach(updateCounter);
+    updateSubmit();
+  };
+  sync();
+  window.addEventListener('pageshow', sync);
+}
+
+/* ==========================================================================
+   3b. PROJECT FILTER — .projects-filter (web/projects.html)
+   Each .project-card declares data-techs="powershell,ssh,…". Several
+   technologies can be selected at once: a card is shown when it uses ANY of
+   them. "All" clears the selection. #filter-count summarises the result.
+   ========================================================================== */
+function initProjectFilter() {
+  const bar = document.querySelector('.projects-filter');
+  if (!bar) return;
+
+  const buttons = Array.from(bar.querySelectorAll('.filter-btn[data-filter]'));
+  const grid = bar.parentElement?.querySelector('.projects-grid') || document.querySelector('.projects-grid');
+  const cards = grid ? Array.from(grid.querySelectorAll('.project-card')) : [];
+  const count = document.getElementById('filter-count');
+  if (!buttons.length || !cards.length) return;
+
+  const techsOf = new Map(
+    cards.map((card) => [
+      card,
+      (card.dataset.techs || '')
+        .split(',')
+        .map((tech) => tech.trim().toLowerCase())
+        .filter(Boolean),
+    ])
+  );
+
+  const running = new Map(); // card → current Web Animation
+  const selected = new Set(); // technologies currently selected (empty = All)
+
+  const labelOf = (button) => button.dataset.label || button.getAttribute('aria-label') || button.textContent.trim();
+
+  function setCardVisible(card, visible) {
+    const isShown = !card.hidden && !card.classList.contains('is-filtering-out');
+    if (visible === isShown) return;
+
+    running.get(card)?.cancel();
+    running.delete(card);
+
+    if (prefersReducedMotion() || typeof card.animate !== 'function') {
+      card.classList.remove('is-filtering-out');
+      card.hidden = !visible;
+      return;
+    }
+
+    if (visible) {
+      card.classList.remove('is-filtering-out');
+      card.hidden = false;
+      const anim = card.animate(
+        [
+          { opacity: 0, transform: 'translateY(10px) scale(0.97)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      running.set(card, anim);
+      anim.onfinish = () => running.delete(card);
+    } else {
+      card.classList.add('is-filtering-out');
+      const anim = card.animate(
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'scale(0.96)' },
+        ],
+        { duration: 200, easing: 'ease-in', fill: 'forwards' }
+      );
+      running.set(card, anim);
+      anim.onfinish = () => {
+        if (running.get(card) !== anim) return; // a newer filter took over
+        card.hidden = true;
+        card.classList.remove('is-filtering-out');
+        anim.cancel();
+        running.delete(card);
+      };
+    }
+  }
+
+  /** "Python", "Python or SSH", "Python, SSH or MySQL" */
+  const joinLabels = (labels) =>
+    labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+
+  /** Multi-select: shows every project that uses ANY of the selected technologies.
+      An empty selection means "All". */
+  function apply() {
+    const none = selected.size === 0;
+
+    buttons.forEach((button) => {
+      const key = button.dataset.filter;
+      const active = key === 'all' ? none : selected.has(key);
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    let shown = 0;
+    cards.forEach((card) => {
+      const visible = none || techsOf.get(card).some((tech) => selected.has(tech));
+      if (visible) shown += 1;
+      setCardVisible(card, visible);
+    });
+
+    if (count) {
+      // Labels in the same order as the buttons, not in click order
+      const labels = buttons.filter((b) => selected.has(b.dataset.filter)).map(labelOf);
+      count.textContent = none
+        ? `Showing all ${cards.length} projects`
+        : `Showing ${shown} ${shown === 1 ? 'project' : 'projects'} using ${joinLabels(labels)}`;
+    }
+  }
+
+  bar.addEventListener('click', (event) => {
+    const button = event.target.closest('.filter-btn[data-filter]');
+    if (!button || !bar.contains(button)) return;
+    const key = button.dataset.filter;
+    if (key === 'all') selected.clear();             // "All" resets the selection
+    else if (selected.has(key)) selected.delete(key); // click again → deselect
+    else selected.add(key);                           // add to the selection
+    apply();
+  });
+
+  apply();
 }
 
 /* ==========================================================================
@@ -723,7 +1009,7 @@ function initScrollReveal() {
   const groups = [
     { selector: '.hero-content > *', stagger: 0.08 },
     { selector: '.saturn-stage', stagger: 0, delay: 0.2 },
-    { selector: 'main > section > h1, main > section > h2, .catalog-intro, .contact-section > p', stagger: 0 },
+    { selector: 'main > section > h1, main > section > h2, .catalog-intro, .projects-filter, .filter-count, .contact-section > p', stagger: 0 },
     { selector: '.project-card', stagger: 0.08, perRow: 3 },
     { selector: '#contact-form', stagger: 0 },
     { selector: '.project-detail > :not(.btn-back), .project-specs', stagger: 0.05, max: 4 },
@@ -762,6 +1048,7 @@ function boot() {
   safeInit('Binary stream', initBinaryStream);
   safeInit('Saturn orbit', initSaturnOrbit);
   safeInit('Contact form', initContactForm);
+  safeInit('Project filter', initProjectFilter);
 }
 
 if (document.readyState === 'loading') {

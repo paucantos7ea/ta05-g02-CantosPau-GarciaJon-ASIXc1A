@@ -53,11 +53,14 @@
   --font-sans: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Layout */
-  --sidebar-w: 64px;
-  --header-h: 68px;
-  --container: 1180px;
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  /* Layout
+     --sidebar-width drives the binary "river" AND the left offset of
+     <header>, <main> and <footer> (body padding-left), so they never overlap. */
+  --sidebar-width: 124px;
+  --header-h: 58px;
+  /* One horizontal gutter for EVERYTHING: .site-header, every main block and the
+     footer use it, so left/right edges line up from top to bottom. */
+  --gutter: clamp(1.25rem, 2.5vw, 2.25rem);
   --radius-sm: 8px;
   --radius: 14px;
   --radius-lg: 22px;
@@ -67,8 +70,10 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur: 0.25s;
 
-  /* Saturn */
-  --orbit-size: clamp(320px, 34vw, 480px);
+  /* Saturn (scales with width AND height so the hero stays compact) */
+  --orbit-size: clamp(240px, min(24vw, 38vh), 350px);
+  --orbit-row: 0.62;       /* height of the orbit area relative to its width */
+  --badge-size: clamp(34px, calc(var(--orbit-size) * 0.125), 44px);
   --planet-ratio: 0.42;
   --ring-w-ratio: 0.98;
   --ring-h-ratio: 0.3;
@@ -96,7 +101,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  padding-left: var(--sidebar-w);
+  padding-left: var(--sidebar-width);
   overflow-x: clip;
   font-family: var(--font-sans);
   font-size: 1.0625rem;
@@ -210,6 +215,18 @@ figure {
   margin: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* Inline SVG sprite: symbols only, never rendered by itself */
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 button,
 input,
 textarea {
@@ -227,7 +244,7 @@ textarea {
 .skip-link {
   position: fixed;
   top: 0.75rem;
-  left: calc(var(--sidebar-w) + 0.75rem);
+  left: calc(var(--sidebar-width) + 0.75rem);
   z-index: 1000;
   padding: 0.6rem 1rem;
   border-radius: var(--radius-sm);
@@ -254,15 +271,18 @@ main {
   display: block;
 }
 
-/* Every top-level block shares the same centred container */
+/* Every top-level block spans the full width to the right of .binary-sidebar
+   (body padding-left) with the SAME padding-inline as .site-header. */
 main > section,
 .project-detail-layout {
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-inline: var(--gutter);
 }
 
 main > section {
-  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+  padding-block: clamp(2.5rem, 5vw, 4.25rem);
 }
 
 /* Section headings get a mono “index” marker */
@@ -300,12 +320,12 @@ main > section {
   top: 0;
   left: 0;
   z-index: 60;
-  width: var(--sidebar-w);
+  width: var(--sidebar-width);
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: var(--bg);
-  border-right: 1px solid var(--hairline);
+  /* Solid on the left, dissolving into the page on the right edge */
+  background: linear-gradient(to right, var(--bg) 0%, var(--bg) 62%, rgba(5, 7, 14, 0.55) 100%);
 }
 
 .binary-sidebar::after {
@@ -314,21 +334,22 @@ main > section {
   position: absolute;
   inset: 0 0 0 auto;
   width: 1px;
-  background: linear-gradient(to bottom, transparent, rgba(34, 197, 94, 0.45), transparent);
-  opacity: 0.6;
+  background: linear-gradient(to bottom, transparent, rgba(34, 197, 94, 0.4), transparent);
+  opacity: 0.35;
 }
 
 #binary-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  -webkit-mask-image: linear-gradient(to right, #000 45%, rgba(0, 0, 0, 0.55) 80%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 45%, rgba(0, 0, 0, 0.55) 80%, transparent 100%);
+  /* Smooth "river bank": full strength on the left, soft fade to the right edge */
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 48%, rgba(0, 0, 0, 0.7) 70%, rgba(0, 0, 0, 0.28) 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 48%, rgba(0, 0, 0, 0.7) 70%, rgba(0, 0, 0, 0.28) 88%, transparent 100%);
 }
 
 .sidebar-status {
   position: absolute;
-  left: 50%;
+  left: 42%;
   bottom: 1.25rem;
   transform: translateX(-50%);
   display: flex;
@@ -701,30 +722,35 @@ main > section {
 /* ==========================================================================
    7. HERO + SATURN ORBIT
    ========================================================================== */
+/* Compact "above the fold": hero + featured projects share the first screen */
 .hero-section {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 4.5rem);
-  min-height: calc(100svh - var(--header-h));
-  padding-block: clamp(2.5rem, 6vw, 5rem);
+  /* Fixed-width Saturn column: it must NOT be `auto`, otherwise the text shown in
+     #tech-info (max-content) resizes the track on every hover/click and the whole
+     page jumps. */
+  /* fr + FIXED minimum (never `auto`) → the track size never depends on the
+     text shown in #tech-info, so hover/click cannot resize the columns. */
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  align-items: start; /* the console grows downwards only: nothing above it moves */
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  padding-block: clamp(0.85rem, 1.6vw, 1.6rem) clamp(0.4rem, 1vw, 0.9rem);
 }
 
 .hero-content {
-  max-width: 640px;
+  max-width: none;
 }
 
 .hero-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 1.4rem;
-  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  padding: 0.28rem 0.8rem 0.28rem 0.55rem;
   border: 1px solid var(--hairline-strong);
   border-radius: 999px;
   background: var(--surface);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -742,7 +768,10 @@ main > section {
 }
 
 .hero-content h1 {
-  margin-bottom: 1.4rem;
+  margin-bottom: 0.85rem;
+  font-size: clamp(1.6rem, 2.6vw, 2.35rem);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
   background: linear-gradient(180deg, #ffffff 20%, #cbd5e1 75%, #94a3b8 120%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -750,15 +779,23 @@ main > section {
 }
 
 .hero-bio {
-  max-width: 58ch;
-  margin-bottom: 2.2rem;
-  font-size: clamp(1.02rem, 1.3vw, 1.15rem);
+  max-width: 74ch;
+  margin-bottom: 1.25rem;
+  font-size: clamp(0.92rem, 1.05vw, 1rem);
+  line-height: 1.6;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem;
+  gap: 0.7rem;
+}
+
+.hero-actions .btn-primary,
+.hero-actions .btn-secondary {
+  min-height: 42px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.84rem;
 }
 
 /* ---------- Saturn stage (top right of the hero) ---------- */
@@ -766,13 +803,16 @@ main > section {
   position: relative;
   isolation: isolate; /* own stacking context: badges interleave with the planet */
   display: grid;
-  grid-template-columns: min(100%, var(--orbit-size));
-  grid-template-rows: var(--orbit-size) auto;
-  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  /* The orbit area is shorter than it is wide: the tilted ring never needs
+     the full square, so the console sits closer and the hero stays compact */
+  grid-template-rows: calc(var(--orbit-size) * var(--orbit-row)) auto;
   justify-items: center;
   align-self: start;
-  justify-self: end;
-  row-gap: 1.25rem;
+  justify-self: stretch;
+  row-gap: 0.45rem;
 }
 
 /* Atmospheric glow behind everything */
@@ -780,7 +820,8 @@ main > section {
   content: "";
   grid-area: 1 / 1;
   z-index: 0;
-  width: 120%;
+  /* Sized from the orbit (not the column): never spills past the right edge */
+  width: min(100%, calc(var(--orbit-size) * 1.25));
   height: 120%;
   align-self: center;
   background:
@@ -943,21 +984,21 @@ html:not(.js) .saturn-ring li {
   transform: none;
 }
 
+/* Icon-only luminous badges (name + description live in #tech-info) */
 .tech-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.85rem;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 999px;
-  background: rgba(11, 16, 32, 0.86);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 6px 18px -8px rgba(245, 158, 11, 0.55);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 500;
+  display: inline-grid;
+  place-items: center;
+  width: var(--badge-size);
+  height: var(--badge-size);
+  padding: 0;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(30, 41, 72, 0.95), rgba(8, 12, 26, 0.95) 70%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 0 14px -2px rgba(251, 191, 36, 0.35),
+    0 6px 18px -8px rgba(245, 158, 11, 0.55);
   line-height: 1;
-  color: #fde68a;
-  white-space: nowrap;
   cursor: pointer;
   transition:
     transform 0.3s var(--ease-spring),
@@ -967,36 +1008,32 @@ html:not(.js) .saturn-ring li {
     box-shadow 0.35s var(--ease-out);
 }
 
-.tech-badge::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
-  opacity: 0.85;
+.tech-badge-icon {
+  width: 56%;
+  height: 56%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+  transition: transform 0.3s var(--ease-spring);
 }
 
 .tech-badge:hover,
 .tech-badge:focus-visible {
-  transform: scale(1.12);
-  color: #fff;
+  transform: scale(1.14);
   border-color: var(--cyan);
-  background: rgba(14, 40, 66, 0.95);
+  background: radial-gradient(circle at 35% 30%, rgba(22, 60, 96, 0.98), rgba(8, 18, 34, 0.98) 70%);
   box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16), 0 0 26px rgba(56, 189, 248, 0.55);
   outline: none;
 }
 
-.tech-badge.is-active {
-  color: #1a1203;
-  border-color: var(--gold);
-  background: linear-gradient(135deg, #fde68a, #fbbf24);
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.22), 0 0 32px rgba(251, 191, 36, 0.75);
+.tech-badge:hover .tech-badge-icon,
+.tech-badge:focus-visible .tech-badge-icon {
+  transform: scale(1.08);
 }
 
-.tech-badge.is-active::before {
-  background: #1a1203;
-  box-shadow: none;
+.tech-badge.is-active {
+  border-color: var(--gold);
+  background: radial-gradient(circle at 35% 30%, rgba(70, 52, 10, 0.98), rgba(26, 18, 3, 0.98) 72%);
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.24), 0 0 32px rgba(251, 191, 36, 0.75);
 }
 
 /* ---------- #tech-info micro console ---------- */
@@ -1006,17 +1043,18 @@ html:not(.js) .saturn-ring li {
   grid-row: 2;
   grid-column: 1;
   width: 100%;
-  min-height: 7.4rem;
+  min-height: 0; /* hugs its text; js/main.js reserves exactly the longest description */
+  overflow-wrap: anywhere;
   margin: 0;
-  padding: 2.4rem 1.1rem 1rem;
+  padding: 1.85rem 0.95rem 0.55rem;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius);
   background: var(--surface-strong);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: 0.72rem;
+  line-height: 1.5;
   color: var(--text-muted);
   box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.8);
   transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
@@ -1029,11 +1067,11 @@ html:not(.js) .saturn-ring li {
   top: 0;
   left: 0;
   right: 0;
-  height: 1.8rem;
-  padding: 0 1.1rem 0 3.6rem;
+  height: 1.5rem;
+  padding: 0 1rem 0 3.4rem;
   border-bottom: 1px solid var(--hairline);
-  font-size: 0.68rem;
-  line-height: 1.8rem;
+  font-size: 0.62rem;
+  line-height: 1.5rem;
   letter-spacing: 0.08em;
   color: var(--text-dim);
   background:
@@ -1061,7 +1099,7 @@ html:not(.js) .saturn-ring li {
 
 .tech-info-name {
   display: block;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.15rem;
   font-weight: 700;
   color: var(--gold);
 }
@@ -1090,8 +1128,25 @@ html:not(.js) .saturn-ring li {
   margin-top: 2.5rem;
 }
 
+/* ---------- Featured projects (index): compact, right below the hero ---------- */
+.featured-projects {
+  padding-top: clamp(0.4rem, 1vw, 0.9rem);
+}
+
+.featured-projects > h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+}
+
+.featured-projects > h2::before {
+  margin-bottom: 0.25rem;
+  font-size: 0.7rem;
+}
+
 .featured-projects .projects-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.9rem, 1.6vw, 1.25rem);
+  margin-top: 0.9rem;
 }
 
 .project-card {
@@ -1292,10 +1347,11 @@ html:not(.js) .saturn-ring li {
   margin-top: 0.8rem;
 }
 
-/* Tech chips */
+/* Tech chips: technology icons first, then plain text chips for other tools */
 .tech-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0.3rem 1.5rem;
   padding: 0;
@@ -1319,6 +1375,82 @@ html:not(.js) .saturn-ring li {
   color: #cbd5e1;
 }
 
+/* Icon chip (one per technology) */
+.tech-tags li.tech-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  background: rgba(5, 7, 14, 0.55);
+  cursor: default;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out),
+    transform 0.3s var(--ease-spring),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.tech-icon svg {
+  width: 18px;
+  height: 18px;
+  /* Slightly muted at rest, full brand colour on hover */
+  filter: saturate(0.6) brightness(0.92);
+  opacity: 0.88;
+  transition: filter var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.project-card:hover .tech-icon svg,
+.project-specs .tech-icon svg,
+.tech-icon:hover svg {
+  filter: none;
+  opacity: 1;
+}
+
+.tech-tags li.tech-icon:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(14, 40, 66, 0.7);
+  box-shadow: 0 0 16px -4px rgba(56, 189, 248, 0.6);
+}
+
+/* ---------- CSS tooltip (icons and filter buttons) ---------- */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 40;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  background: rgba(5, 7, 14, 0.96);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.9);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Non-link status chip (intentionally NOT a button) */
 .project-status {
   display: inline-flex;
@@ -1339,6 +1471,93 @@ html:not(.js) .saturn-ring li {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 8px var(--gold);
+}
+
+/* ---------- Featured cards on desktop: image left, content right ---------- */
+@media (min-width: 1100px) {
+  .featured-projects .project-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 1rem;
+    align-items: start;
+    padding: 0.75rem;
+  }
+
+  .featured-projects .project-card > :not(figure) {
+    grid-column: 2;
+  }
+
+  .featured-projects .project-card figure {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: stretch;
+    min-height: 140px;
+  }
+
+  /* The image fills the figure without dictating the card height */
+  .featured-projects .project-card figure img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .featured-projects .project-card figure::before,
+  .featured-projects .project-card figure.is-placeholder::after {
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  .featured-projects .project-card figcaption {
+    top: 0.55rem;
+    left: 0.55rem;
+    padding: 0.22rem 0.5rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .featured-projects .project-card h3 {
+    margin: 0.2rem 0 0.4rem;
+    font-size: clamp(1rem, 1.15vw, 1.1rem);
+  }
+
+  .featured-projects .project-card > p {
+    margin: 0 0 0.55rem;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .featured-projects .project-card .tech-tags {
+    gap: 0.3rem;
+    margin: 0 0 0.65rem;
+  }
+
+  .featured-projects .tech-tags li {
+    padding: 0.14rem 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  .featured-projects .tech-tags li.tech-icon {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+  }
+
+  .featured-projects .tech-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .featured-projects .project-card > .btn-detail {
+    align-self: end;
+    justify-self: start;
+    margin: 0;
+    min-height: 36px;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.78rem;
+  }
 }
 
 /* ==========================================================================
@@ -1364,12 +1583,121 @@ html:not(.js) .saturn-ring li {
   font-size: 1.1rem;
 }
 
+/* ---------- Technology filter ---------- */
+.projects-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1.6rem;
+  padding: 0.55rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.filter-prompt {
+  padding-inline: 0.45rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.filter-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 10px;
+  background: rgba(5, 7, 14, 0.6);
+  cursor: pointer;
+  transition:
+    transform 0.3s var(--ease-spring),
+    border-color var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out),
+    box-shadow 0.3s var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.filter-btn svg {
+  width: 21px;
+  height: 21px;
+  pointer-events: none;
+  filter: grayscale(0.75) brightness(0.85);
+  opacity: 0.75;
+  transition: filter var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.filter-btn--all {
+  width: auto;
+  padding-inline: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.filter-btn:hover,
+.filter-btn:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+  background: var(--cyan-soft);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12), 0 10px 24px -12px rgba(56, 189, 248, 0.7);
+  color: var(--text);
+  outline: none;
+}
+
+.filter-btn:hover svg,
+.filter-btn:focus-visible svg,
+.filter-btn.is-active svg {
+  filter: none;
+  opacity: 1;
+}
+
+.filter-btn.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16), 0 0 20px -2px rgba(251, 191, 36, 0.45);
+  color: var(--gold);
+}
+
+.filter-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.filter-count {
+  margin: 0.85rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.filter-count::before {
+  content: "> ";
+  color: var(--green);
+}
+
+.projects-catalog .projects-grid {
+  margin-top: 1.6rem;
+}
+
+.project-card.is-filtering-out {
+  pointer-events: none;
+}
+
 /* ==========================================================================
    10. PROJECT DETAIL PAGES
    ========================================================================== */
 .project-detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
   align-items: start;
   gap: clamp(2rem, 4vw, 4rem);
   padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 8vw, 6rem);
@@ -1377,7 +1705,7 @@ html:not(.js) .saturn-ring li {
 
 .project-detail {
   min-width: 0;
-  max-width: 780px;
+  max-width: none;
   counter-reset: detail-section;
 }
 
@@ -1583,6 +1911,10 @@ html:not(.js) .saturn-ring li {
   color: var(--text);
 }
 
+.project-specs .spec-stack {
+  margin: 0.5rem 0 0;
+}
+
 .project-nav {
   display: grid;
   gap: 0.6rem;
@@ -1600,9 +1932,9 @@ html:not(.js) .saturn-ring li {
    ========================================================================== */
 .contact-section {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
   grid-template-rows: auto 1fr;
-  column-gap: clamp(2rem, 5vw, 4.5rem);
+  column-gap: clamp(1.5rem, 3.5vw, 3rem);
   align-items: start;
 }
 
@@ -1612,16 +1944,18 @@ html:not(.js) .saturn-ring li {
 }
 
 .contact-section > p {
-  max-width: 44ch;
-  font-size: 1.08rem;
+  max-width: 46ch;
+  margin-bottom: 0;
+  font-size: 1.02rem;
 }
 
 #contact-form {
   grid-column: 2;
   grid-row: 1 / span 2;
   display: grid;
-  gap: 1.15rem;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* Name | Email side by side */
+  gap: 0.85rem 1rem;
+  padding: clamp(1rem, 2.2vw, 1.5rem);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, rgba(15, 22, 42, 0.75), rgba(11, 16, 32, 0.6));
@@ -1630,9 +1964,15 @@ html:not(.js) .saturn-ring li {
   box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
 }
 
+/* Everything except Name / Email spans both columns */
+#contact-form > :not(.form-group--half) {
+  grid-column: 1 / -1;
+}
+
 .form-group {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .form-group label {
@@ -1652,13 +1992,13 @@ html:not(.js) .saturn-ring li {
 .form-group input,
 .form-group textarea {
   width: 100%;
-  min-height: 50px;
-  padding: 0.8rem 2.8rem 0.8rem 1rem;
+  min-height: 44px;
+  padding: 0.6rem 2.6rem 0.6rem 0.9rem;
   border: 1px solid var(--hairline-strong);
   border-radius: 12px;
   background-color: rgba(5, 7, 14, 0.7);
   background-repeat: no-repeat;
-  background-position: right 1rem top 1rem;
+  background-position: right 0.85rem top 0.8rem;
   background-size: 18px 18px;
   font-size: 1rem;
   color: var(--text);
@@ -1669,7 +2009,7 @@ html:not(.js) .saturn-ring li {
 }
 
 .form-group textarea {
-  min-height: 140px;
+  min-height: 120px;
   resize: vertical;
   line-height: 1.55;
 }
@@ -1715,13 +2055,52 @@ html:not(.js) .saturn-ring li {
   box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.16);
 }
 
+/* Error (left) + live counter (right) under every field */
+.field-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.field-counter {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.field-counter.is-near {
+  color: var(--gold);
+}
+
+.field-counter.is-limit {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.field-counter.is-over {
+  color: var(--rose);
+  font-weight: 700;
+}
+
 .error-message {
   display: block;
-  min-height: 1.25rem;
+  min-height: 0;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.4;
   color: #fda4af;
+}
+
+/* Empty messages reserve no height */
+.error-message:empty {
+  display: none;
 }
 
 .error-message:not(:empty)::before {
@@ -1729,29 +2108,108 @@ html:not(.js) .saturn-ring li {
   color: var(--rose);
 }
 
+/* Smart submit button
+   .is-incomplete + [disabled] → grey, locked, lists what is missing / wrong
+   .is-ready                   → enabled, bright yellow, "Send Message"
+   background-color (not a gradient) so the grey → yellow change animates. */
 .btn-submit {
-  justify-self: start;
-  min-height: 52px;
-  padding-inline: 1.8rem;
+  justify-self: start;      /* sized by its text, no oversized empty box */
+  max-width: 100%;
+  min-height: 46px;
+  margin: 0.15rem 0 0;
+  padding: 0.65rem 1.35rem;
   border-color: transparent;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background-color: #facc15;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent 55%);
   color: #1a1203;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  box-shadow: 0 10px 30px -12px rgba(245, 158, 11, 0.8);
+  white-space: normal;
+  text-align: center;
+  box-shadow: 0 10px 30px -12px rgba(250, 204, 21, 0.8);
+  transition:
+    transform 0.3s var(--ease-spring),
+    color 0.35s var(--ease-out),
+    background-color 0.45s var(--ease-out),
+    border-color 0.35s var(--ease-out),
+    box-shadow 0.45s var(--ease-out);
 }
 
-.btn-submit:hover,
-.btn-submit:focus-visible {
+.btn-submit.is-ready {
+  border-color: rgba(253, 230, 138, 0.9);
+  background-color: #facc15;
   color: #1a1203;
-  background: linear-gradient(135deg, #fde68a, #fbbf24);
-  box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.2), 0 18px 44px -12px rgba(245, 158, 11, 0.95);
 }
 
-.btn-submit:disabled {
+.btn-submit.is-ready:not(:disabled):hover,
+.btn-submit.is-ready:not(:disabled):focus-visible {
+  color: #1a1203;
+  background-color: #fbbf24;
+  box-shadow:
+    0 0 0 5px rgba(250, 204, 21, 0.24),
+    0 0 36px rgba(250, 204, 21, 0.65),
+    0 18px 44px -12px rgba(251, 191, 36, 0.95);
+}
+
+/* Locked state: clearly not clickable (grey, hatched, not-allowed cursor) */
+.btn-submit:disabled,
+.btn-submit.is-incomplete {
+  cursor: not-allowed;
+}
+
+.btn-submit.is-incomplete {
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  background-color: #1b2231;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(148, 163, 184, 0.06) 0 6px,
+    transparent 6px 12px
+  );
+  color: #8592a6;
+  font-weight: 500;
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+/* Small padlock instead of the arrow */
+.btn-submit.is-incomplete::after {
+  content: "";
+  width: 10px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 0h3V3.5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* No hover / focus / active feedback at all while locked */
+.btn-submit:disabled:hover,
+.btn-submit:disabled:focus-visible,
+.btn-submit:disabled:active,
+.btn-submit.is-incomplete:hover,
+.btn-submit.is-incomplete:focus-visible,
+.btn-submit.is-incomplete:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-submit.is-incomplete:hover,
+.btn-submit.is-incomplete:focus-visible,
+.btn-submit.is-incomplete:active {
+  border-color: rgba(148, 163, 184, 0.35);
+  background-color: #1b2231;
+  color: #8592a6;
+}
+
+.btn-submit:disabled:hover::after,
+.btn-submit:disabled:focus-visible::after,
+.btn-submit.is-incomplete:hover::after {
+  transform: none;
+}
+
+.btn-submit.is-loading,
+.btn-submit.is-loading:disabled {
   cursor: progress;
   transform: none;
-  opacity: 0.85;
 }
 
 .btn-submit.is-loading::after {
@@ -1770,19 +2228,19 @@ html:not(.js) .saturn-ring li {
 }
 
 .form-status {
-  min-height: 1.4rem;
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.85rem;
 }
 
-.form-status:empty {
+.form-status:empty,
+#form-status:empty {
   display: none;
 }
 
 .form-status.is-success,
 .form-status.is-error {
-  padding: 0.9rem 1rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 12px;
   animation: status-in 0.4s var(--ease-out);
 }
@@ -1823,8 +2281,8 @@ html:not(.js) .saturn-ring li {
   align-items: center;
   justify-content: space-between;
   gap: 1rem 2rem;
-  width: min(100% - 2 * var(--gutter), var(--container));
-  margin-inline: auto;
+  /* Same edges as the header: the border-top starts and ends with the content */
+  margin-inline: var(--gutter);
   padding-block: 2rem 2.5rem;
   border-top: 1px solid var(--hairline);
 }
@@ -1909,17 +2367,12 @@ html:not(.js) .saturn-ring li {
 /* ---------- Tablet: 768px – 1024px ---------- */
 @media (max-width: 1024px) {
   :root {
-    --orbit-size: clamp(300px, 40vw, 380px);
-    --sidebar-w: 52px;
-  }
-
-  .hero-section {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-    min-height: auto;
+    --orbit-size: clamp(230px, 30vw, 300px);
+    --sidebar-width: 84px;
   }
 
   .hero-content h1 {
-    font-size: clamp(2.1rem, 5vw, 3rem);
+    font-size: clamp(1.6rem, 3.4vw, 2.2rem);
   }
 
   .project-detail-layout {
@@ -1970,6 +2423,7 @@ html:not(.js) .saturn-ring li {
 
   .saturn-stage {
     justify-self: center;
+    width: min(100%, calc(var(--orbit-size) * 1.25));
   }
 
   .featured-projects .projects-grid {
@@ -1988,17 +2442,17 @@ html:not(.js) .saturn-ring li {
   #contact-form {
     grid-column: 1;
     grid-row: auto;
-    margin-top: 1rem;
+    margin-top: 0.75rem;
   }
 }
 
 /* ---------- Mobile: < 768px ---------- */
 @media (max-width: 767.98px) {
   :root {
-    --sidebar-w: 24px;
-    --header-h: 62px;
+    --sidebar-width: 28px; /* thin, discreet strip: reading space comes first */
+    --header-h: 58px;
     --gutter: 1.15rem;
-    --orbit-size: min(calc(100vw - var(--sidebar-w) - 2 * var(--gutter)), 360px);
+    --orbit-size: min(calc(100vw - var(--sidebar-width) - 2 * var(--gutter)), 360px);
     --ring-w-ratio: 0.76;
     --ring-h-ratio: 0.32;
     --planet-ratio: 0.44;
@@ -2015,7 +2469,7 @@ html:not(.js) .saturn-ring li {
 
   /* Binary stream becomes a thin, discreet strip */
   .binary-sidebar {
-    opacity: 0.75;
+    opacity: 0.55;
   }
 
   .sidebar-status {
@@ -2023,7 +2477,7 @@ html:not(.js) .saturn-ring li {
   }
 
   .skip-link {
-    left: calc(var(--sidebar-w) + 0.5rem);
+    left: calc(var(--sidebar-width) + 0.5rem);
   }
 
   /* Mobile navigation */
@@ -2088,11 +2542,11 @@ html:not(.js) .saturn-ring li {
   /* Hero */
   .hero-section {
     gap: 2rem;
-    padding-block: 2rem 3.5rem;
+    padding-block: 1.25rem 1.5rem;
   }
 
   .hero-content h1 {
-    font-size: clamp(1.9rem, 8.4vw, 2.5rem);
+    font-size: clamp(1.55rem, 6.6vw, 2rem);
   }
 
   .hero-actions {
@@ -2104,18 +2558,17 @@ html:not(.js) .saturn-ring li {
     width: 100%;
   }
 
-  .tech-badge {
-    padding: 0.36rem 0.65rem;
-    font-size: 0.68rem;
-  }
-
-  .tech-badge::before {
-    width: 5px;
-    height: 5px;
-  }
-
   .tech-info {
-    min-height: 8.2rem;
+    min-height: 8.6rem;
+  }
+
+  .projects-filter {
+    width: 100%;
+  }
+
+  .filter-prompt {
+    width: 100%;
+    padding-block: 0.1rem 0.2rem;
   }
 
   /* Grids → single column */
@@ -2141,6 +2594,10 @@ html:not(.js) .saturn-ring li {
 
   .project-architecture ol li {
     padding-left: 2.9rem;
+  }
+
+  #contact-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .btn-submit {
